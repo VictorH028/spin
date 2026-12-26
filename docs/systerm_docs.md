@@ -33,7 +33,8 @@ SystemTermux sys(
         .setPinWorkers(true)        // fija cada worker a un núcleo (big.LITTLE)
         .setWakeLockThreshold(2)    // >=N comandos en cola → wake lock (default 3)
         .setAllowWakeLock(true)     // interruptor maestro del wake lock (default true)
-        .setLogPath("/sdcard/.spin.log") // ruta del registro (default $HOME/.spin.log)
+        .setLogName(".run.log")          // nombre del archivo (default .run.log en $HOME)
+        .setLogPath("/sdcard/")         // ruta completa o directorio (termina en '/')
 );
 sys.run_commands({...});
 sys.configure(SystemTermux::Options{}.setMaxConcurrent(8)); // reconfigurar después
@@ -45,7 +46,8 @@ sys.configure(SystemTermux::Options{}.setMaxConcurrent(8)); // reconfigurar desp
 | `setPinWorkers(b)` | `false` | `sched_setaffinity` round-robin: 2 workers en los A76 @2.2GHz y el resto en A55 @2.0GHz. Fallo silencioso. |
 | `setWakeLockThreshold(n)` | `3` | Si la cola tiene ≥ N comandos se pide wake lock. `n < 1` desactiva por umbral. |
 | `setAllowWakeLock(b)` | `true` | Desactiva el wake lock por completo. |
-| `setLogPath(path)` | `$HOME/.spin.log` | Ruta del log de comandos. Rotación a 1 MiB (`.spin.log.1`). |
+| `setLogName(name)` | `.run.log` | Nombre del archivo de log en `$HOME`; si contiene `/` se usa como ruta completa. |
+| `setLogPath(path)` | `$HOME` | Ruta completa del log (gana sobre `setLogName`), o directorio si termina en `/` (se combina con `setLogName`). Rotación a 1 MiB (`<archivo>.1`). |
 
 ## El resto de la API
 
@@ -79,7 +81,7 @@ Devuelve `CommandResult { total, succeeded, failed, success() }`.
 - **Wake lock**: con ≥ `wakeLockThreshold` comandos lanza `$PREFIX/bin/termux-wake-lock` y al terminar `termux-wake-unlock`, vía `posix_spawn`. Requiere `$PREFIX` definido; sin él, se omite silenciosamente.
 - **apt/pkg**: comandos cuyo primer token sea `apt|apt-get|apt-cache|apt-mark|pkg|aptitude` se ejecutan en exclusión mutua bajo `flock` sobre `$PREFIX/var/lib/dpkg/lock` — evita corromper dpkg si dos workers instalan a la vez.
 - **Límite de procesos**: Android cuenta hilos y procesos juntos (`RLIMIT_NPROC`); el autodetectado respeta ese límite con margen para que el sistema respire.
-- **Log**: todo comando queda en `$HOME/.spin.log` (fecha, exit code, estado SUCCESS/FAILED) — primera parada para depurar fallos.
+- **Log**: todo comando queda en `$HOME/.run.log` (fecha, exit code, estado SUCCESS/FAILED) — primera parada para depurar fallos.
 
 
 ## Limitaciones conocidas

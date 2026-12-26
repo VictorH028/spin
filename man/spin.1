@@ -72,8 +72,11 @@ Never take the Android wake lock, regardless of the queue length
 Pin each worker to its own CPU core (useful on big.LITTLE SoCs)
 .TP
 .B --log=PATH
-Path of the execution log (default: \fI$HOME/.spin.log\fR, rotated at 1 MiB)
+Path of the execution log file or directory (default: \fI$HOME/.run.log\fR, rotated at 1 MiB). An explicit file path overrides \fB--log-name\fR
 .
+.TP
+.B --log-name=NAME
+Name of the execution log file (default: \fB.run.log\fR). A value containing \fB/\fR is treated as a full path
 .SS Information:
 Show available options and exit
 .TP
@@ -117,7 +120,7 @@ Option parse error
 .
 .SH FILES
 .TP
-.I $HOME/.spin.log
+.I $HOME/.run.log
 Default execution log (one entry per command with timestamp, PID, exit code and status)
 .
 .SH EXAMPLES

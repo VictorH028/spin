@@ -94,7 +94,8 @@ int main(int argc, char* argv[])
     exec_group.add_option("--wake-threshold").dest("wake_threshold").type("int").help("Commands in queue that take the Android wake lock (<1 disables)").metavar("N");
     exec_group.add_option("--no-wake-lock").dest("no_wake_lock").help("Never take the Android wake lock").action("store_true");
     exec_group.add_option("--pin-workers").dest("pin_workers").help("Pin each worker to its own CPU core").action("store_true");
-    exec_group.add_option("--log").dest("log").help("Log file path (default: $HOME/.spin.log)").metavar("PATH");
+    exec_group.add_option("--log").dest("log").help("Log file path or directory (default: $HOME/.run.log)").metavar("PATH");
+    exec_group.add_option("--log-name").dest("log_name").help("Log file name (default: .run.log)").metavar("NAME");
 
     optparse::OptionGroup info_group("Information", "Show available options");
     info_group.add_option("--show-colors").dest("show_colors").help("Show list of 256 colors").action("store_true");
@@ -203,6 +204,8 @@ int main(int argc, char* argv[])
         exec_opts.setPinWorkers(true);
     if (options.is_set("log"))
         exec_opts.setLogPath(options["log"]);
+    if (options.is_set("log_name"))
+        exec_opts.setLogName(options["log_name"]);
 
     CommandResult result;
     {

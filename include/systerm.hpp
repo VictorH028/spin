@@ -12,7 +12,7 @@
 //   - wakeLockThreshold: nº de comandos en cola que activan wake lock (<1
 //     desactiva). Sin él, Android suspende el device a mitad de lote.
 //   - pinWorkers: fija cada worker a un núcleo distinto (big.LITTLE).
-//   - logPath: archivo de registro con rotación.
+//   - logName/logPath: nombre y ruta del archivo de registro con rotación.
 // ============================================================================
 
 #include <algorithm>
@@ -70,7 +70,8 @@ public:
         int wakeLockThreshold = 3; // <1 desactiva wake lock por completo
         bool allowWakeLock = true; // interruptor maestro
         bool pinWorkers = false; // afinity por worker (cada uno a un núcleo)
-        std::string logPath; // vacío = $HOME/.spin.log
+        std::string logName = ".run.log"; // nombre del archivo (vacío = .run.log)
+        std::string logPath; // vacío = $HOME/<logName>; con '/' final = directorio
 
         Options& setMaxConcurrent(int n)
         {
@@ -90,6 +91,11 @@ public:
         Options& setPinWorkers(bool b)
         {
             pinWorkers = b;
+            return *this;
+        }
+        Options& setLogName(std::string n)
+        {
+            logName = std::move(n);
             return *this;
         }
         Options& setLogPath(std::string p)
@@ -134,7 +140,7 @@ public:
             && static_cast<int>(commands.size()) >= opts_.wakeLockThreshold;
         WakeLock wakeLock(needsWakeLock);
 
-        LogSink log(opts_.logPath);
+        LogSink log(resolveLogPath(opts_));
 
         std::atomic<int> succeeded { 0 };
         std::atomic<int> failed { 0 };
@@ -248,6 +254,26 @@ public:
 private:
     Options opts_;
 
+    // Resuelve nombre + ruta del log:
+    //   - setLogPath("/archivo") gana siempre (ruta completa explícita).
+    //   - setLogPath("/dir/") + setLogName("x.log") -> /dir/x.log.
+    //   - setLogName("/archivo") se usa tal cual.
+    //   - setLogName("x.log") sin ruta -> $HOME/x.log (o x.log sin HOME).
+    //   - Sin configuración -> $HOME/.run.log (rotación a .run.log.1).
+    static std::string resolveLogPath(const Options& opts)
+    {
+        const std::string name = opts.logName.empty() ? ".run.log" : opts.logName;
+        if (!opts.logPath.empty() && opts.logPath.back() != '/')
+            return opts.logPath;
+        if (name.find('/') != std::string::npos)
+            return name;
+        const char* home = std::getenv("HOME");
+        const std::string dir = opts.logPath.empty()
+            ? (home && *home ? std::string(home) + "/" : std::string())
+            : opts.logPath;
+        return dir + name;
+    }
+
     // Rellena maxConcurrent=0 con lo óptimo del hardware:
     //   min(núcleos online, workers "seguros" según límite de procesos).
     static Options refine(const Options& raw)
@@ -294,7 +320,7 @@ private:
     class LogSink {
     public:
         explicit LogSink(std::string path)
-            : path_(path.empty() ? defaultPath() : std::move(path))
+            : path_(std::move(path))
         {
         }
 
@@ -322,12 +348,6 @@ private:
         }
 
     private:
-        static std::string defaultPath()
-        {
-            const char* home = std::getenv("HOME");
-            return home ? std::string(home) + "/.spin.log" : ".spin.log";
-        }
-
         void rotateIfNeeded()
         {
             struct stat st {};
