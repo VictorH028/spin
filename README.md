@@ -58,7 +58,8 @@ Options:
     --wake-threshold=N  Commands in queue that take the Android wake lock (<1 disables)
     --no-wake-lock      Never take the Android wake lock
     --pin-workers       Pin each worker to its own CPU core
-    --log=PATH          Log file path (default: $HOME/.spin.log)
+    --log=PATH          Log file path or directory (default: $HOME/.run.log)
+    --log-name=NAME     Log file name (default: .run.log)
 
   Information:
     Show available options
